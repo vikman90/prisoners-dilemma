@@ -4,7 +4,7 @@ import {
   validatePayoffMatrix,
   type HorizonConfig,
   type PayoffMatrix,
-} from '../../engine';
+} from '../../types/simulation';
 import type { Locale } from '../i18n';
 import { TRANSLATIONS } from '../i18n';
 

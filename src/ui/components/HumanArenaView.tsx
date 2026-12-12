@@ -1,20 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, EyeOff, Handshake, RotateCcw, Swords } from 'lucide-react';
-import {
-  createSeededRng,
-  flipAction,
-  getStrategy,
-  listStrategyMetadata,
-  scoreRound,
-  type Action,
-  type PayoffMatrix,
-  type StrategyInstance,
-} from '../../engine';
+import { playHumanStepApi } from '../../api/client';
+import type { Action, PayoffMatrix, StrategyMetadata } from '../../types/simulation';
 import type { Locale } from '../i18n';
 import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 
 interface HumanArenaViewProps {
   locale: Locale;
+  strategies: StrategyMetadata[];
   payoffs: PayoffMatrix;
   noise: number;
   seed: number;
@@ -28,81 +21,74 @@ interface HumanRound {
   payoffBot: number;
 }
 
-export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewProps) {
+export function HumanArenaView({ locale, strategies, payoffs, noise, seed }: HumanArenaViewProps) {
   const t = TRANSLATIONS[locale];
-  const strategies = useMemo(() => listStrategyMetadata(), []);
+  const strategyMap = useMemo(() => new Map(strategies.map((s) => [s.id, s])), [strategies]);
 
   const [botId, setBotId] = useState('tit-for-tat');
   const [mysteryMode, setMysteryMode] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [rounds, setRounds] = useState<HumanRound[]>([]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const botInstanceRef = useRef<StrategyInstance>(getStrategy(botId).create());
-  const botRngRef = useRef<() => number>(createSeededRng(seed + 11));
-  const noiseRngRef = useRef<() => number>(createSeededRng(seed + 29));
-
-  const resetMatch = useCallback(
-    (nextBotId = botId) => {
-      botInstanceRef.current = getStrategy(nextBotId).create();
-      botRngRef.current = createSeededRng(seed + 11);
-      noiseRngRef.current = createSeededRng(seed + 29);
-      setRounds([]);
-      setRevealed(false);
-    },
-    [botId, seed],
-  );
+  const resetMatch = useCallback(() => {
+    setRounds([]);
+    setRevealed(false);
+    setError(null);
+  }, []);
 
   useEffect(() => {
-    resetMatch(botId);
-  }, [botId, resetMatch]);
+    resetMatch();
+  }, [botId, seed, resetMatch]);
 
   const humanScore = rounds.reduce((acc, r) => acc + r.payoffHuman, 0);
   const botScore = rounds.reduce((acc, r) => acc + r.payoffBot, 0);
 
   const playRound = useCallback(
-    (intendedHuman: Action) => {
-      const ownHistory = rounds.map((r) => r.botAction);
-      const opponentHistory = rounds.map((r) => r.humanAction);
-
-      const intendedBot = botInstanceRef.current.decide({
-        round: rounds.length,
-        ownHistory,
-        opponentHistory,
-        ownScore: botScore,
-        opponentScore: humanScore,
-        payoffs,
-        random: botRngRef.current,
-      });
-
-      const humanAction =
-        noise > 0 && noiseRngRef.current() < noise ? flipAction(intendedHuman) : intendedHuman;
-      const botAction =
-        noise > 0 && noiseRngRef.current() < noise ? flipAction(intendedBot) : intendedBot;
-
-      const [payoffHuman, payoffBot] = scoreRound(humanAction, botAction, payoffs);
-      setRounds((prev) => [
-        ...prev,
-        {
-          round: prev.length,
-          humanAction,
-          botAction,
-          payoffHuman,
-          payoffBot,
-        },
-      ]);
+    async (intendedHuman: Action) => {
+      if (pending) return;
+      setPending(true);
+      setError(null);
+      try {
+        const res = await playHumanStepApi({
+          botId,
+          intendedHuman,
+          historyHuman: rounds.map((r) => r.humanAction),
+          historyBot: rounds.map((r) => r.botAction),
+          payoffs,
+          noise,
+          seed,
+        });
+        setRounds((prev) => [
+          ...prev,
+          {
+            round: res.round,
+            humanAction: res.humanAction,
+            botAction: res.botAction,
+            payoffHuman: res.payoffHuman,
+            payoffBot: res.payoffBot,
+          },
+        ]);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setPending(false);
+      }
     },
-    [rounds, botScore, humanScore, payoffs, noise],
+    [pending, botId, rounds, payoffs, noise, seed],
   );
 
   const pickRandomOpponent = () => {
+    if (strategies.length === 0) return;
     const picked = strategies[Math.floor(Math.random() * strategies.length)]!;
     setBotId(picked.id);
     setMysteryMode(true);
     setRevealed(false);
   };
 
-  const botMeta = getStrategy(botId).metadata;
-  const botText = getLocalizedStrategyText(botMeta, locale);
+  const botMeta = strategyMap.get(botId);
+  const botText = botMeta ? getLocalizedStrategyText(botMeta, locale) : null;
   const lastRound = rounds[rounds.length - 1];
 
   return (
@@ -114,7 +100,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
             <button type="button" className="btn btn-sm" onClick={pickRandomOpponent}>
               {t.mysteryMode}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => resetMatch(botId)}>
+            <button type="button" className="btn btn-sm" onClick={resetMatch}>
               <RotateCcw size={14} />
               {t.resetMatch}
             </button>
@@ -168,7 +154,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
                 </button>
               )}
             </div>
-            {(!mysteryMode || revealed) && (
+            {(!mysteryMode || revealed) && botText && (
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 {botText.summary}
               </span>
@@ -224,12 +210,19 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
           </div>
         </div>
 
+        {error && (
+          <div className="alert alert-error" style={{ marginTop: '0.85rem' }}>
+            {error}
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: '0.85rem', marginTop: '1.1rem' }}>
           <button
             type="button"
             className="btn btn-coop"
             style={{ flex: 1, padding: '0.85rem' }}
-            onClick={() => playRound('C')}
+            disabled={pending}
+            onClick={() => void playRound('C')}
           >
             <Handshake size={18} />
             {t.cooperate}
@@ -238,7 +231,8 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
             type="button"
             className="btn btn-defect"
             style={{ flex: 1, padding: '0.85rem' }}
-            onClick={() => playRound('D')}
+            disabled={pending}
+            onClick={() => void playRound('D')}
           >
             <Swords size={18} />
             {t.defect}

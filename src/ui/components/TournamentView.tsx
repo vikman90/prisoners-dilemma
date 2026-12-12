@@ -1,21 +1,22 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpu, Play, Square, Trophy } from 'lucide-react';
+import { runTournamentApi } from '../../api/client';
 import {
-  getStrategy,
-  listStrategyMetadata,
   validatePayoffMatrix,
   type HorizonConfig,
   type LeaderboardEntry,
   type PairwiseSummary,
   type PayoffMatrix,
+  type StrategyMetadata,
   type TournamentResult,
-} from '../../engine';
-import { getRecommendedWorkerCount, runTournamentParallel } from '../../workers/workerPool';
+} from '../../types/simulation';
 import type { Locale } from '../i18n';
 import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 
 interface TournamentViewProps {
   locale: Locale;
+  strategies: StrategyMetadata[];
+  workersAvailable: number;
   payoffs: PayoffMatrix;
   horizon: HorizonConfig;
   noise: number;
@@ -38,7 +39,6 @@ const CLASSIC_IDS = [
 
 function heatColor(score: number, min: number, max: number): string {
   const ratio = max > min ? Math.max(0, Math.min(1, (score - min) / (max - min))) : 0.5;
-  // Interpolate rose -> amber -> emerald
   if (ratio < 0.5) {
     const t = ratio * 2;
     const r = Math.round(220 - t * 20);
@@ -55,6 +55,8 @@ function heatColor(score: number, min: number, max: number): string {
 
 export function TournamentView({
   locale,
+  strategies,
+  workersAvailable,
   payoffs,
   horizon,
   noise,
@@ -62,10 +64,16 @@ export function TournamentView({
   onInspectPair,
 }: TournamentViewProps) {
   const t = TRANSLATIONS[locale];
-  const allStrategies = useMemo(() => listStrategyMetadata(), []);
-  const maxHardware = useMemo(() => getRecommendedWorkerCount(), []);
+  const maxHardware = Math.max(1, workersAvailable);
+  const strategyMap = useMemo(() => new Map(strategies.map((s) => [s.id, s])), [strategies]);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => allStrategies.map((s) => s.id));
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => strategies.map((s) => s.id));
+  useEffect(() => {
+    if (selectedIds.length === 0 && strategies.length > 0) {
+      setSelectedIds(strategies.map((s) => s.id));
+    }
+  }, [strategies, selectedIds.length]);
+
   const [includeMirrors, setIncludeMirrors] = useState(true);
   const [replicates, setReplicates] = useState(5);
   const [workerCount, setWorkerCount] = useState(maxHardware);
@@ -75,6 +83,7 @@ export function TournamentView({
   const [result, setResult] = useState<TournamentResult | null>(null);
   const [hoveredCell, setHoveredCell] = useState<PairwiseSummary | null>(null);
   const [sortBy, setSortBy] = useState<'rank' | 'coop' | 'wins'>('rank');
+  const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const validation = validatePayoffMatrix(payoffs);
@@ -90,9 +99,10 @@ export function TournamentView({
     abortRef.current = controller;
 
     setIsRunning(true);
+    setError(null);
     setProgress({ done: 0, total: 1 });
     try {
-      const res = await runTournamentParallel(
+      const res = await runTournamentApi(
         {
           strategyIds: selectedIds,
           payoffs,
@@ -101,9 +111,9 @@ export function TournamentView({
           includeMirrorMatches: includeMirrors,
           replicates,
           seed,
+          workerCount,
         },
         {
-          workerCount,
           signal: controller.signal,
           onProgress: (done, total) => setProgress({ done, total }),
         },
@@ -111,7 +121,7 @@ export function TournamentView({
       setResult(res);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        console.error(err);
+        setError(err instanceof Error ? err.message : String(err));
       }
     } finally {
       setIsRunning(false);
@@ -143,7 +153,7 @@ export function TournamentView({
             <button
               type="button"
               className="btn btn-sm"
-              onClick={() => setSelectedIds(allStrategies.map((s) => s.id))}
+              onClick={() => setSelectedIds(strategies.map((s) => s.id))}
             >
               {t.selectAll}
             </button>
@@ -161,7 +171,7 @@ export function TournamentView({
         </div>
 
         <div className="chip-grid" style={{ marginBottom: '1rem' }}>
-          {allStrategies.map((s) => {
+          {strategies.map((s) => {
             const active = selectedIds.includes(s.id);
             return (
               <button
@@ -224,7 +234,7 @@ export function TournamentView({
               id="tourney-workers"
               type="range"
               min={1}
-              max={Math.max(1, maxHardware)}
+              max={maxHardware}
               value={workerCount}
               onChange={(e) => setWorkerCount(Number(e.target.value))}
             />
@@ -268,6 +278,8 @@ export function TournamentView({
         )}
       </section>
 
+      {error && <div className="alert alert-error">{error}</div>}
+
       {result && (
         <>
           <div className="grid-4">
@@ -292,9 +304,9 @@ export function TournamentView({
             <div className="kpi-card">
               <div className="kpi-label">#1 {t.strategy}</div>
               <div className="kpi-value" style={{ color: '#10b981', fontSize: '1.15rem' }}>
-                {result.leaderboard[0]
+                {result.leaderboard[0] && strategyMap.get(result.leaderboard[0].strategyId)
                   ? getLocalizedStrategyText(
-                      getStrategy(result.leaderboard[0].strategyId).metadata,
+                      strategyMap.get(result.leaderboard[0].strategyId)!,
                       locale,
                     ).name
                   : '-'}
@@ -323,13 +335,15 @@ export function TournamentView({
                 </thead>
                 <tbody>
                   {sortedLeaderboard.map((entry) => {
-                    const meta = getStrategy(entry.strategyId).metadata;
+                    const meta = strategyMap.get(entry.strategyId);
                     return (
                       <tr key={entry.strategyId}>
                         <td className="tabular">#{entry.rank}</td>
                         <td>
-                          <strong>{getLocalizedStrategyText(meta, locale).name}</strong>{' '}
-                          <span className="badge badge-muted">{meta.shortName}</span>
+                          <strong>
+                            {meta ? getLocalizedStrategyText(meta, locale).name : entry.strategyId}
+                          </strong>{' '}
+                          {meta && <span className="badge badge-muted">{meta.shortName}</span>}
                         </td>
                         <td className="tabular" style={{ fontWeight: 700, color: '#38bdf8' }}>
                           {entry.meanScorePerRound.toFixed(3)}
@@ -355,8 +369,9 @@ export function TournamentView({
               </div>
               {hoveredCell && (
                 <div className="badge badge-accent tabular">
-                  {getStrategy(hoveredCell.strategyAId).metadata.shortName} vs{' '}
-                  {getStrategy(hoveredCell.strategyBId).metadata.shortName}:{' '}
+                  {strategyMap.get(hoveredCell.strategyAId)?.shortName ?? hoveredCell.strategyAId}{' '}
+                  vs{' '}
+                  {strategyMap.get(hoveredCell.strategyBId)?.shortName ?? hoveredCell.strategyBId}:{' '}
                   {hoveredCell.meanScoreA.toFixed(2)} vs {hoveredCell.meanScoreB.toFixed(2)} (
                   {t.coopShort} {(hoveredCell.cooperationRateA * 100).toFixed(0)}% /{' '}
                   {(hoveredCell.cooperationRateB * 100).toFixed(0)}%)
@@ -370,14 +385,14 @@ export function TournamentView({
                   <tr>
                     <th />
                     {orderedStrategyIds.map((colId) => (
-                      <th key={colId}>{getStrategy(colId).metadata.shortName}</th>
+                      <th key={colId}>{strategyMap.get(colId)?.shortName ?? colId}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {orderedStrategyIds.map((rowId) => (
                     <tr key={rowId}>
-                      <th>{getStrategy(rowId).metadata.shortName}</th>
+                      <th>{strategyMap.get(rowId)?.shortName ?? rowId}</th>
                       {orderedStrategyIds.map((colId) => {
                         const cell = result.matrix[rowId]?.[colId];
                         if (!cell) {

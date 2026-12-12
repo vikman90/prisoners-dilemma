@@ -1,6 +1,12 @@
-import { useState } from 'react';
-import { BookOpen, Dna, Gamepad2, Grid3x3, Scale, Swords } from 'lucide-react';
-import { DEFAULT_PAYOFFS, type HorizonConfig, type PayoffMatrix } from './engine';
+import { useEffect, useState } from 'react';
+import { BookOpen, Cpu, Dna, Gamepad2, Grid3x3, Scale, Swords } from 'lucide-react';
+import { fetchHealth, fetchStrategies } from './api/client';
+import {
+  DEFAULT_PAYOFFS,
+  type HorizonConfig,
+  type PayoffMatrix,
+  type StrategyMetadata,
+} from './types/simulation';
 import { DuelView } from './ui/components/DuelView';
 import { EvolutionView } from './ui/components/EvolutionView';
 import { HumanArenaView } from './ui/components/HumanArenaView';
@@ -15,6 +21,10 @@ export function App() {
   const [locale, setLocale] = useState<Locale>('en');
   const [activeTab, setActiveTab] = useState<ActiveTab>('duel');
 
+  const [strategies, setStrategies] = useState<StrategyMetadata[]>([]);
+  const [workersAvailable, setWorkersAvailable] = useState<number>(4);
+  const [apiError, setApiError] = useState<string | null>(null);
+
   const [payoffs, setPayoffs] = useState<PayoffMatrix>({ ...DEFAULT_PAYOFFS });
   const [horizon, setHorizon] = useState<HorizonConfig>({ type: 'fixed', rounds: 100 });
   const [noise, setNoise] = useState(0);
@@ -22,6 +32,18 @@ export function App() {
 
   const [duelA, setDuelA] = useState('tit-for-tat');
   const [duelB, setDuelB] = useState('detective');
+
+  useEffect(() => {
+    Promise.all([fetchHealth(), fetchStrategies()])
+      .then(([health, catalog]) => {
+        setWorkersAvailable(health.workersAvailable);
+        setStrategies(catalog);
+        setApiError(null);
+      })
+      .catch((err) => {
+        setApiError(err instanceof Error ? err.message : 'Unable to reach FastAPI backend');
+      });
+  }, []);
 
   const t = TRANSLATIONS[locale];
 
@@ -89,6 +111,10 @@ export function App() {
           </nav>
 
           <div className="header-actions">
+            <span className="badge badge-accent tabular" title="Python ProcessPoolExecutor cores">
+              <Cpu size={12} />
+              FastAPI · {workersAvailable}
+            </span>
             <button
               type="button"
               className="lang-toggle"
@@ -102,6 +128,13 @@ export function App() {
       </header>
 
       <main className="main-content">
+        {apiError && (
+          <div className="alert alert-error">
+            FastAPI backend unreachable ({apiError}). Start it with:{' '}
+            <code>.venv/bin/uvicorn backend.api.main:app --reload</code>
+          </div>
+        )}
+
         {activeTab !== 'catalog' && (
           <PayoffConfigurator
             locale={locale}
@@ -119,6 +152,7 @@ export function App() {
         {activeTab === 'duel' && (
           <DuelView
             locale={locale}
+            strategies={strategies}
             strategyAId={duelA}
             strategyBId={duelB}
             onStrategyAChange={setDuelA}
@@ -133,6 +167,8 @@ export function App() {
         {activeTab === 'tournament' && (
           <TournamentView
             locale={locale}
+            strategies={strategies}
+            workersAvailable={workersAvailable}
             payoffs={payoffs}
             horizon={horizon}
             noise={noise}
@@ -144,6 +180,8 @@ export function App() {
         {activeTab === 'evolution' && (
           <EvolutionView
             locale={locale}
+            strategies={strategies}
+            workersAvailable={workersAvailable}
             payoffs={payoffs}
             horizon={horizon}
             noise={noise}
@@ -152,12 +190,19 @@ export function App() {
         )}
 
         {activeTab === 'human' && (
-          <HumanArenaView locale={locale} payoffs={payoffs} noise={noise} seed={seed} />
+          <HumanArenaView
+            locale={locale}
+            strategies={strategies}
+            payoffs={payoffs}
+            noise={noise}
+            seed={seed}
+          />
         )}
 
         {activeTab === 'catalog' && (
           <StrategiesView
             locale={locale}
+            strategies={strategies}
             onSendToDuel={(id) => {
               setDuelA(id);
               setActiveTab('duel');

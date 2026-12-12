@@ -1,17 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Swords } from 'lucide-react';
-import { listStrategyMetadata, type StrategyCategory } from '../../engine';
+import type { StrategyCategory, StrategyMetadata } from '../../types/simulation';
 import type { Locale } from '../i18n';
 import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 
 interface StrategiesViewProps {
   locale: Locale;
+  strategies: StrategyMetadata[];
   onSendToDuel: (strategyId: string) => void;
 }
 
-export function StrategiesView({ locale, onSendToDuel }: StrategiesViewProps) {
+export function StrategiesView({ locale, strategies, onSendToDuel }: StrategiesViewProps) {
   const t = TRANSLATIONS[locale];
-  const strategies = useMemo(() => listStrategyMetadata(), []);
   const [filter, setFilter] = useState<'all' | StrategyCategory>('all');
 
   const visible = strategies.filter((s) => filter === 'all' || s.category === filter);

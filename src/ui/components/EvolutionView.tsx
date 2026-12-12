@@ -1,15 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { Dna, Play, Square } from 'lucide-react';
+import { runEvolutionApi } from '../../api/client';
 import {
-  getStrategy,
-  listStrategyMetadata,
   normalizeShares,
   validatePayoffMatrix,
   type EvolutionaryResult,
   type HorizonConfig,
   type PayoffMatrix,
-} from '../../engine';
-import { getRecommendedWorkerCount, runEvolutionParallel } from '../../workers/workerPool';
+  type StrategyMetadata,
+} from '../../types/simulation';
 import { getStrategyColor } from '../colors';
 import type { Locale } from '../i18n';
 import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
@@ -17,6 +16,8 @@ import { LineChart } from './LineChart';
 
 interface EvolutionViewProps {
   locale: Locale;
+  strategies: StrategyMetadata[];
+  workersAvailable: number;
   payoffs: PayoffMatrix;
   horizon: HorizonConfig;
   noise: number;
@@ -33,11 +34,19 @@ const DEFAULT_ECOSYSTEM = [
   'detective',
 ];
 
-export function EvolutionView({ locale, payoffs, horizon, noise, seed }: EvolutionViewProps) {
+export function EvolutionView({
+  locale,
+  strategies,
+  workersAvailable,
+  payoffs,
+  horizon,
+  noise,
+  seed,
+}: EvolutionViewProps) {
   const t = TRANSLATIONS[locale];
-  const allStrategies = useMemo(() => listStrategyMetadata(), []);
-  const allIds = useMemo(() => allStrategies.map((s) => s.id), [allStrategies]);
-  const maxHardware = useMemo(() => getRecommendedWorkerCount(), []);
+  const allIds = useMemo(() => strategies.map((s) => s.id), [strategies]);
+  const strategyMap = useMemo(() => new Map(strategies.map((s) => [s.id, s])), [strategies]);
+  const maxHardware = Math.max(1, workersAvailable);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(DEFAULT_ECOSYSTEM);
   const [rawWeights, setRawWeights] = useState<Record<string, number>>(() => {
@@ -57,6 +66,7 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [result, setResult] = useState<EvolutionaryResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const validation = validatePayoffMatrix(payoffs);
@@ -110,9 +120,10 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
     abortRef.current = controller;
 
     setIsRunning(true);
+    setError(null);
     setProgress({ done: 0, total: generations });
     try {
-      const res = await runEvolutionParallel(
+      const res = await runEvolutionApi(
         {
           strategyIds: selectedIds,
           initialShares: normalized,
@@ -124,9 +135,9 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
           selectionStrength,
           mutationRate,
           seed,
+          workerCount,
         },
         {
-          workerCount,
           signal: controller.signal,
           onProgress: (done, total) => setProgress({ done, total }),
         },
@@ -134,7 +145,7 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
       setResult(res);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        console.error(err);
+        setError(err instanceof Error ? err.message : String(err));
       }
     } finally {
       setIsRunning(false);
@@ -163,7 +174,7 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
         </div>
 
         <div className="chip-grid" style={{ marginBottom: '1rem' }}>
-          {allStrategies.map((s) => {
+          {strategies.map((s) => {
             const active = selectedIds.includes(s.id);
             return (
               <button
@@ -188,12 +199,12 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
 
         <div className="grid-4" style={{ marginBottom: '0.9rem' }}>
           {selectedIds.map((id) => {
-            const meta = getStrategy(id).metadata;
+            const meta = strategyMap.get(id);
             const pct = ((normalized[id] ?? 0) * 100).toFixed(1);
             return (
               <div key={id} className="field">
                 <label className="field-label" htmlFor={`share-${id}`}>
-                  <span>{meta.shortName}</span>
+                  <span>{meta?.shortName ?? id}</span>
                   <span className="tabular">{pct}%</span>
                 </label>
                 <input
@@ -327,13 +338,15 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
         )}
       </section>
 
+      {error && <div className="alert alert-error">{error}</div>}
+
       {result && (
         <div className="grid-2">
           <section className="panel">
             <div className="panel-header">
               <h3 className="panel-title">{t.populationShares}</h3>
               <span className="badge badge-muted tabular">
-                {result.elapsedMs.toFixed(1)} ms · {result.workersUsed}w
+                {result.elapsedMs.toFixed(1)} ms · {result.workersUsed}p
               </span>
             </div>
             <LineChart
@@ -342,12 +355,15 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
               yMax={100}
               xLabels={result.history.map((h) => h.generation)}
               valueFormatter={(v) => `${v.toFixed(0)}%`}
-              series={result.config.strategyIds.map((id) => ({
-                id,
-                label: getLocalizedStrategyText(getStrategy(id).metadata, locale).name,
-                color: getStrategyColor(id, allIds),
-                values: result.history.map((h) => (h.shares[id] ?? 0) * 100),
-              }))}
+              series={result.config.strategyIds.map((id) => {
+                const meta = strategyMap.get(id);
+                return {
+                  id,
+                  label: meta ? getLocalizedStrategyText(meta, locale).name : id,
+                  color: getStrategyColor(id, allIds),
+                  values: result.history.map((h) => (h.shares[id] ?? 0) * 100),
+                };
+              })}
             />
           </section>
 

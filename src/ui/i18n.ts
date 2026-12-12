@@ -1,11 +1,11 @@
-import type { StrategyCategory, StrategyMetadata } from '../engine';
+import type { StrategyCategory, StrategyMetadata } from '../types/simulation';
 
 export type Locale = 'en' | 'es';
 
 export const TRANSLATIONS = {
   en: {
     appTitle: "Prisoner's Dilemma Lab",
-    appSubtitle: 'Iterated Game Theory & Parallel Web Worker Simulator',
+    appSubtitle: 'Iterated Game Theory & Python FastAPI Parallel Simulator',
     tabDuel: '1v1 Duel',
     tabTournament: 'Round-Robin Tournament',
     tabEvolution: 'Evolutionary Dynamics',
@@ -52,7 +52,7 @@ export const TRANSLATIONS = {
     includeMirrors: 'Include mirror matches (A vs A)',
     replicates: 'Monte Carlo Replicates',
     repShort: 'Rep',
-    workers: 'Parallel Web Workers',
+    workers: 'Parallel Python Processes',
     runTournament: 'Run Parallel Tournament',
     cancel: 'Cancel',
     leaderboard: 'Tournament Leaderboard',
@@ -101,11 +101,11 @@ export const TRANSLATIONS = {
     } satisfies Record<StrategyCategory, string>,
     chartAriaLabel: 'Simulation trajectory chart',
     footerText:
-      "MIT License · Prisoner's Dilemma Lab · Seeded deterministic engine & parallel Web Workers",
+      "MIT License · Prisoner's Dilemma Lab · Python + FastAPI + ProcessPoolExecutor & React UI",
   },
   es: {
     appTitle: 'Laboratorio del Dilema del Prisionero',
-    appSubtitle: 'Teoría de Juegos Iterada y Simulador Paralelo con Web Workers',
+    appSubtitle: 'Teoría de Juegos Iterada y Simulador Paralelo en Python + FastAPI',
     tabDuel: 'Duelo 1 vs 1',
     tabTournament: 'Torneo Round-Robin',
     tabEvolution: 'Dinámica Evolutiva',
@@ -152,7 +152,7 @@ export const TRANSLATIONS = {
     includeMirrors: 'Incluir espejos (A vs A)',
     replicates: 'Réplicas Monte Carlo',
     repShort: 'Rép',
-    workers: 'Web Workers Paralelos',
+    workers: 'Procesos Python Paralelos',
     runTournament: 'Lanzar Torneo Paralelo',
     cancel: 'Cancelar',
     leaderboard: 'Clasificación del Torneo',
@@ -202,7 +202,7 @@ export const TRANSLATIONS = {
     } satisfies Record<StrategyCategory, string>,
     chartAriaLabel: 'Gráfica de trayectoria de la simulación',
     footerText:
-      'Licencia MIT · Laboratorio del Dilema del Prisionero · Motor determinista con semilla y Web Workers paralelos',
+      'Licencia MIT · Laboratorio del Dilema del Prisionero · Python + FastAPI + ProcessPoolExecutor y React',
   },
 } as const;
 

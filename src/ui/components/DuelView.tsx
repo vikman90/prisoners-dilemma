@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { runMatchApi } from '../../api/client';
 import {
-  getStrategy,
-  listStrategyMetadata,
-  runMatch,
   validatePayoffMatrix,
   type HorizonConfig,
+  type MatchResult,
   type PayoffMatrix,
-} from '../../engine';
+  type StrategyMetadata,
+} from '../../types/simulation';
 import type { Locale } from '../i18n';
 import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 import { LineChart } from './LineChart';
 
 interface DuelViewProps {
   locale: Locale;
+  strategies: StrategyMetadata[];
   strategyAId: string;
   strategyBId: string;
   onStrategyAChange: (id: string) => void;
@@ -26,6 +27,7 @@ interface DuelViewProps {
 
 export function DuelView({
   locale,
+  strategies,
   strategyAId,
   strategyBId,
   onStrategyAChange,
@@ -36,20 +38,45 @@ export function DuelView({
   seed,
 }: DuelViewProps) {
   const t = TRANSLATIONS[locale];
-  const strategies = useMemo(() => listStrategyMetadata(), []);
   const validation = validatePayoffMatrix(payoffs);
 
-  const matchResult = useMemo(() => {
-    if (!validation.valid) return null;
-    return runMatch({
-      strategyAId,
-      strategyBId,
-      payoffs,
-      horizon,
-      noise,
-      seed,
-    });
-  }, [strategyAId, strategyBId, payoffs, horizon, noise, seed, validation.valid]);
+  const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!validation.valid || strategies.length === 0) return;
+    const controller = new AbortController();
+    setError(null);
+
+    runMatchApi(
+      {
+        strategyAId,
+        strategyBId,
+        payoffs,
+        horizon,
+        noise,
+        seed,
+      },
+      controller.signal,
+    )
+      .then((res) => setMatchResult(res))
+      .catch((err) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      });
+
+    return () => controller.abort();
+  }, [
+    strategyAId,
+    strategyBId,
+    payoffs,
+    horizon,
+    noise,
+    seed,
+    validation.valid,
+    strategies.length,
+  ]);
 
   const totalRounds = matchResult?.rounds.length ?? 0;
   const [visibleRounds, setVisibleRounds] = useState<number>(totalRounds);
@@ -78,10 +105,11 @@ export function DuelView({
     return () => window.clearInterval(timer);
   }, [isPlaying, visibleRounds, totalRounds]);
 
-  const defA = getStrategy(strategyAId).metadata;
-  const defB = getStrategy(strategyBId).metadata;
-  const textA = getLocalizedStrategyText(defA, locale);
-  const textB = getLocalizedStrategyText(defB, locale);
+  const strategyMap = useMemo(() => new Map(strategies.map((s) => [s.id, s])), [strategies]);
+  const defA = strategyMap.get(strategyAId);
+  const defB = strategyMap.get(strategyBId);
+  const textA = defA ? getLocalizedStrategyText(defA, locale) : null;
+  const textB = defB ? getLocalizedStrategyText(defB, locale) : null;
 
   const slicedRounds = matchResult ? matchResult.rounds.slice(0, visibleRounds) : [];
   const lastVisible = slicedRounds[slicedRounds.length - 1];
@@ -114,7 +142,9 @@ export function DuelView({
                 </option>
               ))}
             </select>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{textA.summary}</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {textA?.summary ?? ''}
+            </span>
           </div>
 
           <button
@@ -145,12 +175,16 @@ export function DuelView({
                 </option>
               ))}
             </select>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{textB.summary}</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {textB?.summary ?? ''}
+            </span>
           </div>
         </div>
       </section>
 
-      {matchResult && (
+      {error && <div className="alert alert-error">{error}</div>}
+
+      {matchResult && defA && defB && textA && textB && (
         <>
           <div className="grid-4">
             <div className="kpi-card">
