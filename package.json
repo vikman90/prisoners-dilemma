@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": false,
   "description": "Interactive Iterated Prisoner's Dilemma simulator with parallel Web Worker tournaments, evolutionary dynamics, and game theory analysis.",
+  "homepage": "https://vikman90.github.io/prisoners-dilemma/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vikman90/prisoners-dilemma.git"
+  },
   "type": "module",
   "license": "MIT",
   "scripts": {

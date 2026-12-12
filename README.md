@@ -1,8 +1,20 @@
 # Prisoner's Dilemma Lab
 
+[![CI](https://github.com/vikman90/prisoners-dilemma/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vikman90/prisoners-dilemma/actions/workflows/ci.yml)
+[![Deploy to GitHub Pages](https://github.com/vikman90/prisoners-dilemma/actions/workflows/deploy.yml/badge.svg?branch=main)](https://vikman90.github.io/prisoners-dilemma/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-10b981?logo=githubpages&logoColor=white)](https://vikman90.github.io/prisoners-dilemma/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)](https://react.dev/)
+[![Vitest](https://img.shields.io/badge/Tested_with-Vitest-6e9f18?logo=vitest&logoColor=white)](https://vitest.dev/)
+
 An interactive **Iterated Prisoner's Dilemma (IPD)** simulator and game theory laboratory built with **TypeScript**, **React**, and **parallel Web Workers**.
 
 Compare arbitrary strategies head-to-head, run parallel Round-Robin tournaments with $N \times N$ payoff heatmaps, simulate evolutionary replicator dynamics across generations, or play directly against classic and modern bots.
+
+> **Live Demo:** **[vikman90.github.io/prisoners-dilemma](https://vikman90.github.io/prisoners-dilemma/)** — runs 100% client-side with parallel Web Workers.
+>
+> _Looking for the Python + FastAPI + `ProcessPoolExecutor` implementation? Check the [`python-fastapi`](https://github.com/vikman90/prisoners-dilemma/tree/python-fastapi) branch._
 
 ---
 
