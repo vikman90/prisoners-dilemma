@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../src/App';
+import { listStrategyMetadata } from '../../src/engine';
+import { getLocalizedStrategyText } from '../../src/ui/i18n';
 
 describe('App UI integration', () => {
   it('renders 1v1 Duel by default and allows comparing two distinct strategies', () => {
@@ -32,9 +34,20 @@ describe('App UI integration', () => {
     expect(screen.getByText(/ZD Extort-2/i)).toBeInTheDocument();
   });
 
-  it('toggles between English and Spanish UI labels', () => {
+  it('toggles between English and Spanish UI labels including strategy catalog', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Toggle language/i }));
     expect(screen.getByText('Laboratorio del Dilema del Prisionero')).toBeInTheDocument();
+    expect(screen.getByText(/Ganadora de los dos torneos de Axelrod/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Estrategias/i }));
+    expect(screen.getByText(/Siempre Cooperar/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/No amable/i).length).toBeGreaterThan(0);
+
+    for (const meta of listStrategyMetadata()) {
+      const es = getLocalizedStrategyText(meta, 'es');
+      expect(es.summary, `Missing ES summary for ${meta.id}`).not.toBe(meta.summary);
+      expect(es.rule, `Missing ES rule for ${meta.id}`).not.toBe(meta.rule);
+    }
   });
 });

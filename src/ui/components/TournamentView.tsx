@@ -12,7 +12,7 @@ import {
 } from '../../engine';
 import { getRecommendedWorkerCount, runTournamentParallel } from '../../workers/workerPool';
 import type { Locale } from '../i18n';
-import { TRANSLATIONS } from '../i18n';
+import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 
 interface TournamentViewProps {
   locale: Locale;
@@ -171,7 +171,9 @@ export function TournamentView({
                 onClick={() => toggleId(s.id)}
               >
                 <span>{s.shortName}</span>
-                <span style={{ opacity: 0.75, fontWeight: 400 }}>{s.name}</span>
+                <span style={{ opacity: 0.75, fontWeight: 400 }}>
+                  {getLocalizedStrategyText(s, locale).name}
+                </span>
               </button>
             );
           })}
@@ -291,7 +293,10 @@ export function TournamentView({
               <div className="kpi-label">#1 {t.strategy}</div>
               <div className="kpi-value" style={{ color: '#10b981', fontSize: '1.15rem' }}>
                 {result.leaderboard[0]
-                  ? getStrategy(result.leaderboard[0].strategyId).metadata.name
+                  ? getLocalizedStrategyText(
+                      getStrategy(result.leaderboard[0].strategyId).metadata,
+                      locale,
+                    ).name
                   : '-'}
               </div>
             </div>
@@ -323,7 +328,7 @@ export function TournamentView({
                       <tr key={entry.strategyId}>
                         <td className="tabular">#{entry.rank}</td>
                         <td>
-                          <strong>{meta.name}</strong>{' '}
+                          <strong>{getLocalizedStrategyText(meta, locale).name}</strong>{' '}
                           <span className="badge badge-muted">{meta.shortName}</span>
                         </td>
                         <td className="tabular" style={{ fontWeight: 700, color: '#38bdf8' }}>
@@ -352,8 +357,8 @@ export function TournamentView({
                 <div className="badge badge-accent tabular">
                   {getStrategy(hoveredCell.strategyAId).metadata.shortName} vs{' '}
                   {getStrategy(hoveredCell.strategyBId).metadata.shortName}:{' '}
-                  {hoveredCell.meanScoreA.toFixed(2)} vs {hoveredCell.meanScoreB.toFixed(2)} (Coop{' '}
-                  {(hoveredCell.cooperationRateA * 100).toFixed(0)}% /{' '}
+                  {hoveredCell.meanScoreA.toFixed(2)} vs {hoveredCell.meanScoreB.toFixed(2)} (
+                  {t.coopShort} {(hoveredCell.cooperationRateA * 100).toFixed(0)}% /{' '}
                   {(hoveredCell.cooperationRateB * 100).toFixed(0)}%)
                 </div>
               )}

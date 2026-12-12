@@ -12,7 +12,7 @@ import {
 import { getRecommendedWorkerCount, runEvolutionParallel } from '../../workers/workerPool';
 import { getStrategyColor } from '../colors';
 import type { Locale } from '../i18n';
-import { TRANSLATIONS } from '../i18n';
+import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 import { LineChart } from './LineChart';
 
 interface EvolutionViewProps {
@@ -278,7 +278,7 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
             </div>
             <div className="field" style={{ width: 70 }}>
               <label className="field-label" htmlFor="evo-rep">
-                Rep
+                {t.repShort}
               </label>
               <input
                 id="evo-rep"
@@ -337,13 +337,14 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
               </span>
             </div>
             <LineChart
+              ariaLabel={t.chartAriaLabel}
               yMin={0}
               yMax={100}
               xLabels={result.history.map((h) => h.generation)}
               valueFormatter={(v) => `${v.toFixed(0)}%`}
               series={result.config.strategyIds.map((id) => ({
                 id,
-                label: getStrategy(id).metadata.name,
+                label: getLocalizedStrategyText(getStrategy(id).metadata, locale).name,
                 color: getStrategyColor(id, allIds),
                 values: result.history.map((h) => (h.shares[id] ?? 0) * 100),
               }))}
@@ -355,6 +356,7 @@ export function EvolutionView({ locale, payoffs, horizon, noise, seed }: Evoluti
               <h3 className="panel-title">{t.meanPayoffAndCoop}</h3>
             </div>
             <LineChart
+              ariaLabel={t.chartAriaLabel}
               yMin={0}
               xLabels={result.history.map((h) => h.generation)}
               valueFormatter={(v) => v.toFixed(2)}

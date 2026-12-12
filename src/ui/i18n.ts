@@ -1,3 +1,5 @@
+import type { StrategyCategory, StrategyMetadata } from '../engine';
+
 export type Locale = 'en' | 'es';
 
 export const TRANSLATIONS = {
@@ -20,9 +22,14 @@ export const TRANSLATIONS = {
     fixedRounds: 'Fixed Rounds',
     probabilistic: 'Shadow of Future (w)',
     rounds: 'Rounds',
+    roundUnit: 'round',
     continuationProb: 'Continue Prob (w)',
     seed: 'Seed',
     randomizeSeed: 'New Seed',
+    payoffFiniteError: 'All payoff values must be finite numbers.',
+    payoffOrderError: 'Prisoner’s Dilemma requires strict ordering: T > R > P > S.',
+    payoffIteratedWarning:
+      '2R <= T + S: alternating cooperation/defection yields at least as much as mutual cooperation.',
     playerA: 'Player A Strategy',
     playerB: 'Player B Strategy',
     swap: 'Swap',
@@ -30,18 +37,21 @@ export const TRANSLATIONS = {
     scoreA: 'Player A Score',
     scoreB: 'Player B Score',
     coopRate: 'Cooperation',
+    coopShort: 'Coop',
     outcomeMix: 'Outcome Breakdown',
     moveTimeline: 'Round-by-Round Move Timeline',
     scoreTrajectory: 'Cumulative Score Trajectory',
     winner: 'Winner',
     tie: 'Tie',
     noiseFlips: 'Noise Flips',
+    noiseFlippedFrom: 'noise flipped from',
     selectStrategies: 'Participating Strategies',
     selectAll: 'All',
     selectClassic: 'Axelrod Classic',
     selectNone: 'Clear',
     includeMirrors: 'Include mirror matches (A vs A)',
     replicates: 'Monte Carlo Replicates',
+    repShort: 'Rep',
     workers: 'Parallel Web Workers',
     runTournament: 'Run Parallel Tournament',
     cancel: 'Cancel',
@@ -67,16 +77,31 @@ export const TRANSLATIONS = {
     presetInvasion: 'Defector Invasion',
     humanTitle: 'Play Against an AI Strategy',
     mysteryMode: 'Mystery Opponent (hide identity)',
+    mysteryPlaceholder: '??? (Mystery Strategy)',
     revealIdentity: 'Reveal Bot',
     cooperate: 'Cooperate (C)',
     defect: 'Defect (D)',
     resetMatch: 'Reset Match',
     yourScore: 'Your Score',
     botScore: 'Bot Score',
+    youLabel: 'You',
+    youUpper: 'YOU',
     nice: 'Nice',
+    nonNice: 'Non-nice',
     forgiving: 'Forgiving',
     stochastic: 'Stochastic',
     sendToDuel: 'Test in Duel',
+    categoryAll: 'ALL',
+    categories: {
+      cooperative: 'Cooperative',
+      retaliatory: 'Retaliatory',
+      adaptive: 'Adaptive',
+      stochastic: 'Stochastic',
+      defective: 'Defective',
+    } satisfies Record<StrategyCategory, string>,
+    chartAriaLabel: 'Simulation trajectory chart',
+    footerText:
+      "MIT License · Prisoner's Dilemma Lab · Seeded deterministic engine & parallel Web Workers",
   },
   es: {
     appTitle: 'Laboratorio del Dilema del Prisionero',
@@ -97,9 +122,14 @@ export const TRANSLATIONS = {
     fixedRounds: 'Rondas Fijas',
     probabilistic: 'Sombra del Futuro (w)',
     rounds: 'Rondas',
+    roundUnit: 'ronda',
     continuationProb: 'Prob. Continuar (w)',
     seed: 'Semilla',
     randomizeSeed: 'Nueva Semilla',
+    payoffFiniteError: 'Todos los pagos deben ser números finitos.',
+    payoffOrderError: 'El Dilema del Prisionero exige orden estricto: T > R > P > S.',
+    payoffIteratedWarning:
+      '2R <= T + S: alternar cooperación y traición rinde igual o más que cooperar siempre.',
     playerA: 'Estrategia Jugador A',
     playerB: 'Estrategia Jugador B',
     swap: 'Intercambiar',
@@ -107,18 +137,21 @@ export const TRANSLATIONS = {
     scoreA: 'Puntuación A',
     scoreB: 'Puntuación B',
     coopRate: 'Cooperación',
+    coopShort: 'Coop',
     outcomeMix: 'Distribución de Resultados',
     moveTimeline: 'Línea Temporal Ronda a Ronda',
     scoreTrajectory: 'Puntuación Acumulada',
     winner: 'Ganador',
     tie: 'Empate',
     noiseFlips: 'Errores por Ruido',
+    noiseFlippedFrom: 'invertido por ruido desde',
     selectStrategies: 'Estrategias Participantes',
     selectAll: 'Todas',
     selectClassic: 'Clásicas Axelrod',
     selectNone: 'Ninguna',
     includeMirrors: 'Incluir espejos (A vs A)',
     replicates: 'Réplicas Monte Carlo',
+    repShort: 'Rép',
     workers: 'Web Workers Paralelos',
     runTournament: 'Lanzar Torneo Paralelo',
     cancel: 'Cancelar',
@@ -145,17 +178,159 @@ export const TRANSLATIONS = {
     presetInvasion: 'Invasión Traidora',
     humanTitle: 'Juega Contra una Estrategia IA',
     mysteryMode: 'Oponente Misterioso (ocultar nombre)',
+    mysteryPlaceholder: '??? (Estrategia Misteriosa)',
     revealIdentity: 'Revelar Bot',
     cooperate: 'Cooperar (C)',
     defect: 'Traicionar (D)',
     resetMatch: 'Reiniciar Partida',
     yourScore: 'Tu Puntuación',
     botScore: 'Puntuación Bot',
+    youLabel: 'Tú',
+    youUpper: 'TÚ',
     nice: 'Amable',
+    nonNice: 'No amable',
     forgiving: 'Indulgente',
     stochastic: 'Estocástica',
     sendToDuel: 'Probar en Duelo',
+    categoryAll: 'TODAS',
+    categories: {
+      cooperative: 'Cooperativa',
+      retaliatory: 'Represalia',
+      adaptive: 'Adaptativa',
+      stochastic: 'Estocástica',
+      defective: 'Traidora',
+    } satisfies Record<StrategyCategory, string>,
+    chartAriaLabel: 'Gráfica de trayectoria de la simulación',
+    footerText:
+      'Licencia MIT · Laboratorio del Dilema del Prisionero · Motor determinista con semilla y Web Workers paralelos',
   },
 } as const;
+
+export interface LocalizedStrategyText {
+  name: string;
+  author: string;
+  summary: string;
+  rule: string;
+}
+
+const STRATEGY_ES_TEXT: Record<string, LocalizedStrategyText> = {
+  'tit-for-tat': {
+    name: 'Tit-for-Tat (Ojo por Ojo)',
+    author: 'Anatol Rapoport (1980)',
+    summary:
+      'Ganadora de los dos torneos de Axelrod. Empieza cooperando y replica la jugada anterior del rival.',
+    rule: 'Ronda 1: C. Después, imita la jugada del rival en la ronda t-1.',
+  },
+  'suspicious-tit-for-tat': {
+    name: 'Tit-for-Tat Desconfiada',
+    author: 'Variantes de Axelrod',
+    summary:
+      'Como Tit-for-Tat, pero abre traicionando para protegerse frente a posibles explotadores.',
+    rule: 'Ronda 1: D. Después, copia la jugada anterior del rival.',
+  },
+  'tit-for-two-tats': {
+    name: 'Tit-for-Two-Tats (Dos Ojos por Ojo)',
+    author: 'John Maynard Smith',
+    summary:
+      'Más indulgente que TFT: tolera errores aislados o ruido y solo castiga tras dos traiciones seguidas.',
+    rule: 'Juega D solo si el rival jugó D en las dos últimas rondas consecutivas; si no, C.',
+  },
+  'generous-tit-for-tat': {
+    name: 'Tit-for-Tat Generosa',
+    author: 'Martin Nowak & Karl Sigmund',
+    summary:
+      'Rompe los bucles de represalia provocados por el ruido perdonando ocasionalmente la traición rival.',
+    rule: 'Ronda 1: C. Si el rival cooperó, juega C; si traicionó, perdona (C) con p = 0,15.',
+  },
+  'grim-trigger': {
+    name: 'Grim Trigger (Rencorosa)',
+    author: 'James Friedman (1971)',
+    summary:
+      'Coopera indefinidamente hasta la primera traición; a partir de ahí, traiciona para siempre.',
+    rule: 'Juega C hasta que el rival juegue D una vez; después juega D siempre.',
+  },
+  joss: {
+    name: 'Joss (TFT Oportunista)',
+    author: 'Johann Joss (1980)',
+    summary:
+      'Imita a Tit-for-Tat pero cuela traiciones sin provocación un 10 % de las veces, lo que suele desatar represalias.',
+    rule: 'Juega TFT, salvo cuando tocaría cooperar: traiciona con probabilidad 0,10.',
+  },
+  pavlov: {
+    name: 'Pavlov (WSLS)',
+    author: 'Nowak & Sigmund (1993)',
+    summary:
+      'Win-Stay, Lose-Shift: repite su última jugada si obtuvo R o T, y cambia a la contraria si obtuvo P o S.',
+    rule: 'Ronda 1: C. Repite jugada si el último pago >= R (CC o DC); cambia si no (CD o DD).',
+  },
+  gradual: {
+    name: 'Gradual',
+    author: 'Beaufils, Delahaye & Mathieu (1996)',
+    summary:
+      'Escala el castigo de forma proporcional al total de traiciones del rival y luego ofrece dos cooperaciones de calma.',
+    rule: 'En la k-ésima traición rival (sin castigo activo), responde con k veces D y luego 2 veces C.',
+  },
+  detective: {
+    name: 'Detective (Exploradora)',
+    author: 'Nicky Case / Exploradoras de Axelrod',
+    summary:
+      'Sondea con [C, D, C, C] para comprobar si el rival se defiende. Explota a los sumisos y juega TFT ante represalias.',
+    rule: 'Juega C, D, C, C. Si el rival nunca jugó D en las rondas 1..4, juega ALLD; si no, TFT.',
+  },
+  'extort-2': {
+    name: 'ZD Extort-2 (Extorsión)',
+    author: 'Press & Dyson (2012)',
+    summary:
+      'Estrategia Zero-Determinant que fuerza una ventaja 2:1 en el excedente sobre el castigo mutuo frente a un rival.',
+    rule: 'Ronda 1: C. P(C|CC)=8/9, P(C|CD)=1/2, P(C|DC)=1/3, P(C|DD)=0.',
+  },
+  adaptive: {
+    name: 'Adaptativa',
+    author: 'Tzafestas (2000)',
+    summary:
+      'Ejecuta una calibración de 11 rondas (6×C, 5×D) y elige continuamente la acción con mayor pago medio.',
+    rule: 'Juega 6 C y luego 5 D; después elige argmax(mediaPago(C), mediaPago(D)).',
+  },
+  'always-cooperate': {
+    name: 'Siempre Cooperar',
+    author: 'Referencia base',
+    summary: 'Coopera incondicionalmente en todas las rondas sin importar lo que haga el rival.',
+    rule: 'Juega siempre C.',
+  },
+  'always-defect': {
+    name: 'Siempre Traicionar',
+    author: 'Referencia base',
+    summary: 'Traiciona incondicionalmente en todas las rondas buscando la máxima explotación.',
+    rule: 'Juega siempre D.',
+  },
+  random: {
+    name: 'Aleatoria (50/50)',
+    author: 'Referencia base',
+    summary: 'Lanza una moneda justa en cada ronda para decidir entre cooperar y traicionar.',
+    rule: 'Juega C con probabilidad 0,5; en caso contrario, D.',
+  },
+  alternator: {
+    name: 'Alternante',
+    author: 'Referencia base',
+    summary: 'Alterna estrictamente entre cooperación y traición empezando por C.',
+    rule: 'Juega C en rondas pares (0, 2, ...) y D en rondas impares.',
+  },
+};
+
+export function getLocalizedStrategyText(
+  meta: StrategyMetadata,
+  locale: Locale,
+): LocalizedStrategyText {
+  if (locale === 'es') {
+    const localized = STRATEGY_ES_TEXT[meta.id];
+    if (localized) return localized;
+  }
+  return {
+    name: meta.name,
+    author: meta.author,
+    summary: meta.summary,
+    rule: meta.rule,
+  };
+}
 
 export type TranslationKeys = keyof (typeof TRANSLATIONS)['en'];

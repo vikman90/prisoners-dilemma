@@ -11,7 +11,7 @@ import {
   type StrategyInstance,
 } from '../../engine';
 import type { Locale } from '../i18n';
-import { TRANSLATIONS } from '../i18n';
+import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 
 interface HumanArenaViewProps {
   locale: Locale;
@@ -102,6 +102,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
   };
 
   const botMeta = getStrategy(botId).metadata;
+  const botText = getLocalizedStrategyText(botMeta, locale);
   const lastRound = rounds[rounds.length - 1];
 
   return (
@@ -137,7 +138,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
                 >
                   {strategies.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.shortName})
+                      {getLocalizedStrategyText(s, locale).name} ({s.shortName})
                     </option>
                   ))}
                 </select>
@@ -156,7 +157,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
                   }}
                 >
                   <EyeOff size={15} />
-                  <span>??? (Mystery Strategy)</span>
+                  <span>{t.mysteryPlaceholder}</span>
                 </div>
               )}
 
@@ -169,7 +170,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
             </div>
             {(!mysteryMode || revealed) && (
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                {botMeta.summary}
+                {botText.summary}
               </span>
             )}
           </div>
@@ -181,7 +182,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
               Bot: D
             </div>
 
-            <div style={{ color: 'var(--coop)', fontWeight: 700 }}>You: C</div>
+            <div style={{ color: 'var(--coop)', fontWeight: 700 }}>{t.youLabel}: C</div>
             <div
               className={`matrix-box tabular ${
                 lastRound?.humanAction === 'C' && lastRound.botAction === 'C'
@@ -201,7 +202,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
               +{payoffs.sucker} / +{payoffs.temptation}
             </div>
 
-            <div style={{ color: 'var(--defect)', fontWeight: 700 }}>You: D</div>
+            <div style={{ color: 'var(--defect)', fontWeight: 700 }}>{t.youLabel}: D</div>
             <div
               className={`matrix-box tabular ${
                 lastRound?.humanAction === 'D' && lastRound.botAction === 'C'
@@ -282,7 +283,7 @@ export function HumanArenaView({ locale, payoffs, noise, seed }: HumanArenaViewP
               <span
                 style={{ minWidth: 46, fontSize: '0.75rem', fontWeight: 700, color: '#38bdf8' }}
               >
-                YOU
+                {t.youUpper}
               </span>
               <div className="timeline-strip">
                 {rounds.map((r) => (

@@ -12,6 +12,7 @@ interface LineChartProps {
   yMin?: number;
   yMax?: number;
   valueFormatter?: (v: number) => string;
+  ariaLabel?: string;
 }
 
 export function LineChart({
@@ -21,6 +22,7 @@ export function LineChart({
   yMin,
   yMax,
   valueFormatter = (v) => v.toFixed(1),
+  ariaLabel = 'Simulation trajectory chart',
 }: LineChartProps) {
   const width = 760;
   const pad = { top: 16, right: 20, bottom: 28, left: 52 };
@@ -58,7 +60,7 @@ export function LineChart({
         viewBox={`0 0 ${width} ${height}`}
         style={{ width: '100%', height: 'auto', display: 'block' }}
         role="img"
-        aria-label="Simulation trajectory chart"
+        aria-label={ariaLabel}
       >
         {tickValues.map((tv, i) => {
           const y = yPos(tv);

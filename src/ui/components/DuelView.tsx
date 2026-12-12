@@ -9,7 +9,7 @@ import {
   type PayoffMatrix,
 } from '../../engine';
 import type { Locale } from '../i18n';
-import { TRANSLATIONS } from '../i18n';
+import { getLocalizedStrategyText, TRANSLATIONS } from '../i18n';
 import { LineChart } from './LineChart';
 
 interface DuelViewProps {
@@ -80,6 +80,8 @@ export function DuelView({
 
   const defA = getStrategy(strategyAId).metadata;
   const defB = getStrategy(strategyBId).metadata;
+  const textA = getLocalizedStrategyText(defA, locale);
+  const textB = getLocalizedStrategyText(defB, locale);
 
   const slicedRounds = matchResult ? matchResult.rounds.slice(0, visibleRounds) : [];
   const lastVisible = slicedRounds[slicedRounds.length - 1];
@@ -108,11 +110,11 @@ export function DuelView({
             >
               {strategies.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.shortName})
+                  {getLocalizedStrategyText(s, locale).name} ({s.shortName})
                 </option>
               ))}
             </select>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{defA.summary}</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{textA.summary}</span>
           </div>
 
           <button
@@ -139,11 +141,11 @@ export function DuelView({
             >
               {strategies.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.shortName})
+                  {getLocalizedStrategyText(s, locale).name} ({s.shortName})
                 </option>
               ))}
             </select>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{defB.summary}</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{textB.summary}</span>
           </div>
         </div>
       </section>
@@ -159,8 +161,8 @@ export function DuelView({
                 {currentScoreA.toFixed(0)}
               </div>
               <div className="kpi-sub tabular">
-                {(visibleRounds > 0 ? currentScoreA / visibleRounds : 0).toFixed(3)} / round ·{' '}
-                {(matchResult.summary.cooperationRateA * 100).toFixed(1)}% {t.coopRate}
+                {(visibleRounds > 0 ? currentScoreA / visibleRounds : 0).toFixed(3)} / {t.roundUnit}{' '}
+                · {(matchResult.summary.cooperationRateA * 100).toFixed(1)}% {t.coopRate}
               </div>
             </div>
 
@@ -172,8 +174,8 @@ export function DuelView({
                 {currentScoreB.toFixed(0)}
               </div>
               <div className="kpi-sub tabular">
-                {(visibleRounds > 0 ? currentScoreB / visibleRounds : 0).toFixed(3)} / round ·{' '}
-                {(matchResult.summary.cooperationRateB * 100).toFixed(1)}% {t.coopRate}
+                {(visibleRounds > 0 ? currentScoreB / visibleRounds : 0).toFixed(3)} / {t.roundUnit}{' '}
+                · {(matchResult.summary.cooperationRateB * 100).toFixed(1)}% {t.coopRate}
               </div>
             </div>
 
@@ -286,7 +288,7 @@ export function DuelView({
                       className={`move-cell ${r.actionA === 'C' ? 'c' : 'd'} ${r.flippedA ? 'flipped' : ''} ${
                         idx === slicedRounds.length - 1 ? 'current' : ''
                       }`}
-                      title={`R${r.round + 1}: ${r.actionA}${r.flippedA ? ` (noise flipped from ${r.intendedA})` : ''} (+${r.payoffA})`}
+                      title={`R${r.round + 1}: ${r.actionA}${r.flippedA ? ` (${t.noiseFlippedFrom} ${r.intendedA})` : ''} (+${r.payoffA})`}
                     >
                       {r.actionA}
                     </div>
@@ -312,7 +314,7 @@ export function DuelView({
                       className={`move-cell ${r.actionB === 'C' ? 'c' : 'd'} ${r.flippedB ? 'flipped' : ''} ${
                         idx === slicedRounds.length - 1 ? 'current' : ''
                       }`}
-                      title={`R${r.round + 1}: ${r.actionB}${r.flippedB ? ` (noise flipped from ${r.intendedB})` : ''} (+${r.payoffB})`}
+                      title={`R${r.round + 1}: ${r.actionB}${r.flippedB ? ` (${t.noiseFlippedFrom} ${r.intendedB})` : ''} (+${r.payoffB})`}
                     >
                       {r.actionB}
                     </div>
@@ -327,16 +329,17 @@ export function DuelView({
               <h3 className="panel-title">{t.scoreTrajectory}</h3>
             </div>
             <LineChart
+              ariaLabel={t.chartAriaLabel}
               series={[
                 {
                   id: 'playerA',
-                  label: `${defA.name} (${defA.shortName})`,
+                  label: `${textA.name} (${defA.shortName})`,
                   color: '#38bdf8',
                   values: slicedRounds.map((r) => r.cumulativeA),
                 },
                 {
                   id: 'playerB',
-                  label: `${defB.name} (${defB.shortName})`,
+                  label: `${textB.name} (${defB.shortName})`,
                   color: '#a78bfa',
                   values: slicedRounds.map((r) => r.cumulativeB),
                 },

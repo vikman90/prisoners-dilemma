@@ -166,10 +166,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="app-footer">
-        MIT License · Prisoner&apos;s Dilemma Lab · Seeded deterministic engine &amp; parallel Web
-        Workers
-      </footer>
+      <footer className="app-footer">{t.footerText}</footer>
     </div>
   );
 }

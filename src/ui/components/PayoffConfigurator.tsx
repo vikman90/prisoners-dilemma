@@ -220,13 +220,13 @@ export function PayoffConfigurator({
       {!validation.valid && (
         <div className="alert alert-error" style={{ marginTop: '0.75rem' }}>
           <AlertTriangle size={16} />
-          <span>{validation.errors.join(' ')}</span>
+          <span>{!validation.strictOrdering ? t.payoffOrderError : t.payoffFiniteError}</span>
         </div>
       )}
-      {validation.valid && validation.warnings.length > 0 && (
+      {validation.valid && !validation.iteratedCondition && (
         <div className="alert alert-warn" style={{ marginTop: '0.75rem' }}>
           <AlertTriangle size={16} />
-          <span>{validation.warnings.join(' ')}</span>
+          <span>{t.payoffIteratedWarning}</span>
         </div>
       )}
     </section>
