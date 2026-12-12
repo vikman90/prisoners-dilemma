@@ -1,6 +1,6 @@
 # Strategy Catalog Reference
 
-Every strategy implements `StrategyDefinition` in `src/engine/strategies/` and receives a `StrategyContext` on each round containing its own history, the opponent's actual observed history, scores, payoff matrix, and a seeded PRNG stream.
+Every strategy implements `StrategyDefinition` in `backend/engine/strategies/` and receives a `StrategyContext` on each round containing its own history, the opponent's actual observed history, scores, payoff matrix, and a seeded PRNG stream.
 
 ## Axelrod & Reciprocal Strategies
 

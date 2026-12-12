@@ -1,18 +1,23 @@
-# Contributing to Prisoner's Dilemma Lab
+# Contributing to Prisoner's Dilemma Lab (Python + FastAPI)
 
 Thank you for considering contributing to **Prisoner's Dilemma Lab**!
 
 ## Development Workflow
 
-1. Fork the repository and create a feature branch from `main`.
-2. Install dependencies:
+1. Fork the repository and create a feature branch.
+2. Set up both environments:
    ```bash
+   python3 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
    npm install
    ```
-3. Make your changes while keeping the simulation engine (`src/engine/`) pure and free of DOM/UI dependencies.
-4. Add or update unit/integration tests under `tests/`.
+3. Keep `backend/engine/` pure and free of FastAPI/HTTP dependencies.
+4. Add tests under `tests/backend/` (pytest) and `tests/ui/` (Vitest).
 5. Run the full verification suite before pushing:
    ```bash
+   .venv/bin/ruff check backend tests/backend
+   .venv/bin/mypy backend
+   .venv/bin/pytest
    npm run typecheck
    npm run lint
    npm run format:check
@@ -22,17 +27,12 @@ Thank you for considering contributing to **Prisoner's Dilemma Lab**!
 
 ## Adding a Strategy
 
-1. Add your `StrategyDefinition` under `src/engine/strategies/`.
-2. Register it in `src/engine/strategies/index.ts`.
-3. Ensure deterministic behavior by only using `ctx.random()` for stochastic choices.
-4. Add behavioral tests in `tests/engine/strategies.test.ts`.
+1. Add your `StrategyDefinition` under `backend/engine/strategies/`.
+2. Register it in `backend/engine/strategies/__init__.py`.
+3. Add Spanish localization in `src/ui/i18n.ts` (`STRATEGY_ES_TEXT`).
+4. Add behavioral tests in `tests/backend/test_strategies.py`.
 5. Update `docs/STRATEGIES.md` and `README.md`.
 
 ## Commit Messages
 
-Please write clear, meaningful commit messages in **English** following [Conventional Commits](https://www.conventionalcommits.org/):
-
-- `feat: add Omega Tit-for-Tat strategy`
-- `fix: handle edge case in probabilistic horizon cap`
-- `test: add replicator dynamics convergence tests`
-- `docs: expand Zero-Determinant strategy notes`
+Use clear, meaningful commit messages in **English** following [Conventional Commits](https://www.conventionalcommits.org/).

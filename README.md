@@ -1,8 +1,10 @@
-# Prisoner's Dilemma Lab
+# Prisoner's Dilemma Lab (Python + FastAPI Edition)
 
-An interactive **Iterated Prisoner's Dilemma (IPD)** simulator and game theory laboratory built with **TypeScript**, **React**, and **parallel Web Workers**.
+An interactive **Iterated Prisoner's Dilemma (IPD)** simulator and game theory laboratory powered by a **Python + `ProcessPoolExecutor` + FastAPI** backend and a **React / TypeScript** web interface.
 
-Compare arbitrary strategies head-to-head, run parallel Round-Robin tournaments with $N \times N$ payoff heatmaps, simulate evolutionary replicator dynamics across generations, or play directly against classic and modern bots.
+Compare arbitrary strategies head-to-head, run multi-process parallel Round-Robin tournaments with live WebSocket progress and $N \times N$ payoff heatmaps, simulate evolutionary replicator dynamics across generations, or play directly against classic and modern bots.
+
+> Looking for the pure browser-side TypeScript + Web Workers version? Check the `main` branch.
 
 ---
 
@@ -10,18 +12,15 @@ Compare arbitrary strategies head-to-head, run parallel Round-Robin tournaments 
 
 - **1v1 Duel (Head-to-Head)**
   - Pit any strategy against any other (or against itself) with round-by-round move timelines, trembling-hand noise flip markers, cumulative score trajectories, and playback scrubber controls.
-- **Parallel Round-Robin Tournament**
-  - Dispatches independent pairwise matchups and Monte Carlo replicates across a pool of **Web Workers** (`navigator.hardwareConcurrency`) with deterministic seed derivation so parallel and synchronous runs are bit-for-bit identical.
-  - Includes sortable leaderboards, optional mirror matches, and an interactive $N \times N$ payoff heatmap (click any cell to open that exact pair in **1v1 Duel**).
+- **Parallel Round-Robin Tournament (`ProcessPoolExecutor`)**
+  - Dispatches independent pairwise matchups and Monte Carlo replicates across Python worker processes with deterministic seed derivation (`Mulberry32` + `derive_seed`) so parallel and synchronous runs are bit-for-bit identical.
+  - Streams live progress over WebSockets (`/api/ws/tournament`) with automatic HTTP fallback, sortable leaderboards, optional mirror matches, and an interactive $N \times N$ payoff heatmap.
 - **Evolutionary Dynamics**
   - Simulates population share trajectories using discrete exponential replicator dynamics with configurable selection intensity ($\beta$), mutation rate, presets, and parallel per-generation evaluation.
 - **Play vs Bot (Human Arena)**
-  - Play interactively against any strategy in the catalog, including a **Mystery Opponent** mode that hides the bot's identity until you reveal it.
-- **Configurable Environment**
-  - Edit the $2 \times 2$ payoff matrix $(T, R, P, S)$ with live validation of $T > R > P > S$ and Axelrod's iterated condition $2R > T + S$.
-  - Toggle **Fixed Rounds** or **Probabilistic Continuation** (_shadow of the future_ $w$), trembling-hand noise $\epsilon$, and deterministic PRNG seeds.
-- **Bilingual UI (EN / ES)**
-  - Instant header toggle between English and Spanish.
+  - Stateless round-by-round play against any Python strategy via `/api/human/step`, including a **Mystery Opponent** mode.
+- **Configurable Environment & Bilingual UI (EN / ES)**
+  - Edit $(T, R, P, S)$ with validation of $T > R > P > S$ and $2R > T + S$, toggle fixed or probabilistic horizon ($w$), noise $\epsilon$, PRNG seed, and switch UI + strategy descriptions between English and Spanish.
 
 ---
 
@@ -45,7 +44,7 @@ Compare arbitrary strategies head-to-head, run parallel Round-Robin tournaments 
 | `random`                 | Random (50/50)         | `RAND` | No   | Yes       | Yes        | Baseline               |
 | `alternator`             | Alternator             | `ALT`  | No   | Yes       | No         | Baseline               |
 
-See [docs/STRATEGIES.md](docs/STRATEGIES.md) and [docs/THEORY.md](docs/THEORY.md) for mathematical details.
+See [docs/STRATEGIES.md](docs/STRATEGIES.md) and [docs/THEORY.md](docs/THEORY.md) for details.
 
 ---
 
@@ -53,60 +52,88 @@ See [docs/STRATEGIES.md](docs/STRATEGIES.md) and [docs/THEORY.md](docs/THEORY.md
 
 ### Prerequisites
 
-- **Node.js** >= 20
-- **npm** >= 10
+- **Python** >= 3.11
+- **Node.js** >= 20 & **npm** >= 10
 
-### Installation & Development
+### Installation
 
 ```bash
+# 1. Python backend environment
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. Frontend dependencies
 npm install
+```
+
+### Running in Development (FastAPI + Vite Proxy)
+
+Start the Python backend in one terminal:
+
+```bash
+.venv/bin/uvicorn backend.api.main:app --reload --port 8000
+```
+
+Start the Vite dev server in a second terminal (proxies `/api/*` and WebSockets to `:8000`):
+
+```bash
 npm run dev
 ```
 
-### Scripts
+### Production Single-Server Run
 
-| Command                 | Description                                                  |
-| ----------------------- | ------------------------------------------------------------ |
-| `npm run dev`           | Start Vite development server                                |
-| `npm run build`         | Type-check (`tsc -b`) and build production bundle to `dist/` |
-| `npm run preview`       | Preview production build locally                             |
-| `npm test`              | Run Vitest unit & UI integration tests                       |
-| `npm run test:coverage` | Run tests with V8 coverage report                            |
-| `npm run typecheck`     | Run strict TypeScript check (`tsc --noEmit`)                 |
-| `npm run lint`          | Run ESLint across all `.ts` / `.tsx` files                   |
-| `npm run format:check`  | Verify Prettier formatting                                   |
+Build the React bundle and serve everything directly from FastAPI:
+
+```bash
+npm run build
+.venv/bin/uvicorn backend.api.main:app --host 0.0.0.0 --port 8000
+```
+
+---
+
+## Verification Commands
+
+```bash
+# Backend checks
+.venv/bin/ruff check backend tests/backend
+.venv/bin/mypy backend
+.venv/bin/pytest
+
+# Frontend checks
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+npm run build
+```
 
 ---
 
 ## Architecture
 
 ```text
+backend/
+├── engine/                 # Pure Python simulation core (no FastAPI imports)
+│   ├── types.py            # Dataclasses & StrategyInstance protocol
+│   ├── rng.py              # Deterministic Mulberry32 PRNG & derive_seed
+│   ├── payoffs.py          # Payoff scoring & T>R>P>S / 2R>T+S validation
+│   ├── match.py            # Single iterated match runner
+│   ├── tournament.py       # Round-Robin task builder, batch runner & aggregator
+│   ├── evolution.py        # Discrete replicator dynamics
+│   ├── parallel.py         # ProcessPoolExecutor chunk dispatcher
+│   └── strategies/         # 15 strategy implementations & catalog registry
+└── api/
+    ├── schemas.py          # Pydantic v2 camelCase schemas
+    └── main.py             # FastAPI REST, WebSocket streaming & static SPA mount
 src/
-├── engine/                 # Pure, deterministic simulation engine (framework-free)
-│   ├── types.ts            # Core domain interfaces and configs
-│   ├── rng.ts              # Mulberry32 PRNG and order-independent seed mixing
-│   ├── payoffs.ts          # Payoff scoring and T>R>P>S / 2R>T+S validation
-│   ├── match.ts            # Single iterated match runner (fixed or probabilistic horizon)
-│   ├── tournament.ts       # Round-Robin task builder, batch executor, and aggregator
-│   ├── evolution.ts        # Replicator dynamics & share normalization
-│   └── strategies/         # Modular strategy implementations & catalog registry
-├── workers/                # Parallel Web Worker execution layer
-│   ├── protocol.ts         # Typed worker request/response messages
-│   ├── simulation.worker.ts# Dedicated ES module Web Worker entrypoint
-│   └── workerPool.ts       # Dynamic queue pool with progress, AbortSignal & sync fallback
-└── ui/                     # React components, SVG charts, i18n, and color palette
+├── api/client.ts           # Typed HTTP + WebSocket frontend client
+├── types/simulation.ts     # Shared TypeScript API contracts & payoff validator
+└── ui/                     # React UI views, SVG LineChart, EN/ES i18n
 ```
-
-### Reproducible Parallelism
-
-Every pairwise matchup `(i, j)` and Monte Carlo replicate `r` derives its seed purely from `(baseSeed, i, j, r)` via `deriveSeed`. Inside each match, Player A, Player B, noise, and horizon each use isolated PRNG streams. As a result, executing a tournament across 1, 4, or 16 Web Workers always yields **bit-for-bit identical** outcomes to synchronous single-thread execution.
 
 ---
 
-## Contributing
+## Contributing & License
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before opening a pull request.
-
-## License
-
-Licensed under the [MIT License](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Licensed under the [MIT License](LICENSE).
