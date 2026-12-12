@@ -1,0 +1,76 @@
+"""Pure, deterministic Iterated Prisoner's Dilemma simulation engine."""
+
+from .evolution import normalize_shares, run_evolution_sync, step_replicator
+from .match import run_match
+from .parallel import get_recommended_worker_count, run_evolution_parallel, run_tournament_parallel
+from .payoffs import DEFAULT_PAYOFFS, flip_action, score_round, validate_payoff_matrix
+from .rng import create_seeded_rng, derive_seed
+from .strategies import STRATEGY_CATALOG, get_strategy, has_strategy, list_strategy_metadata
+from .tournament import run_tournament_sync
+from .types import (
+    Action,
+    EvolutionaryConfig,
+    EvolutionaryResult,
+    FixedHorizon,
+    GenerationSnapshot,
+    HorizonConfig,
+    LeaderboardEntry,
+    MatchConfig,
+    MatchResult,
+    MatchSummary,
+    PairwiseSummary,
+    PayoffMatrix,
+    PayoffValidation,
+    ProbabilisticHorizon,
+    RoundRecord,
+    StrategyCategory,
+    StrategyContext,
+    StrategyDefinition,
+    StrategyInstance,
+    StrategyMetadata,
+    TournamentConfig,
+    TournamentResult,
+)
+
+__all__ = [
+    "Action",
+    "DEFAULT_PAYOFFS",
+    "EvolutionaryConfig",
+    "EvolutionaryResult",
+    "FixedHorizon",
+    "GenerationSnapshot",
+    "HorizonConfig",
+    "LeaderboardEntry",
+    "MatchConfig",
+    "MatchResult",
+    "MatchSummary",
+    "PairwiseSummary",
+    "PayoffMatrix",
+    "PayoffValidation",
+    "ProbabilisticHorizon",
+    "RoundRecord",
+    "STRATEGY_CATALOG",
+    "StrategyCategory",
+    "StrategyContext",
+    "StrategyDefinition",
+    "StrategyInstance",
+    "StrategyMetadata",
+    "TournamentConfig",
+    "TournamentResult",
+    "create_seeded_rng",
+    "derive_seed",
+    "flip_action",
+    "get_recommended_worker_count",
+    "get_strategy",
+    "has_strategy",
+    "list_strategy_metadata",
+    "normalize_shares",
+    "run_evolution_parallel",
+    "run_evolution_sync",
+    "run_match",
+    "run_tournament_parallel",
+    "run_tournament_sync",
+    "score_round",
+    "step_replicator",
+    "validate_payoff_matrix",
+]
