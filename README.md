@@ -1,10 +1,17 @@
 # Prisoner's Dilemma Lab (Python + FastAPI Edition)
 
+[![CI](https://github.com/vikman90/prisoners-dilemma/actions/workflows/ci.yml/badge.svg?branch=python-fastapi)](https://github.com/vikman90/prisoners-dilemma/actions/workflows/ci.yml)
+[![Live Demo (main)](<https://img.shields.io/badge/Live_Demo_(main)-GitHub_Pages-10b981?logo=githubpages&logoColor=white>)](https://vikman90.github.io/prisoners-dilemma/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776ab?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)](https://react.dev/)
+
 An interactive **Iterated Prisoner's Dilemma (IPD)** simulator and game theory laboratory powered by a **Python + `ProcessPoolExecutor` + FastAPI** backend and a **React / TypeScript** web interface.
 
 Compare arbitrary strategies head-to-head, run multi-process parallel Round-Robin tournaments with live WebSocket progress and $N \times N$ payoff heatmaps, simulate evolutionary replicator dynamics across generations, or play directly against classic and modern bots.
 
-> Looking for the pure browser-side TypeScript + Web Workers version? Check the `main` branch.
+> Looking for the pure browser-side TypeScript + Web Workers version? Check the [`main`](https://github.com/vikman90/prisoners-dilemma/tree/main) branch or try the **[Live Demo on GitHub Pages](https://vikman90.github.io/prisoners-dilemma/)**.
 
 ---
 
